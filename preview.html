@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tussh mart - Best Curated Amazon Deals & Product Reviews</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23059669' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z'/%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M16 10a4 4 0 0 1-8 0'/%3E%3C/svg%3E" />
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            }
+          },
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- React 18 & Babel Standalone CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
+  <div id="root" class="flex-grow flex flex-col"></div>
+
+  <!-- Main Application Script -->
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef, createContext, useContext } = React;
+
+    // --- Centralized Site Configuration ---
+    const siteConfig = {
+      siteName: "tussh mart",
+      tagline: "Curated Amazon Deals, Top Tech & Lifestyle Picks",
+      description: "tussh mart is your trusted product recommendation portal. We handpick top-rated Amazon products, price drops, and verified deals to help you shop smarter.",
+      defaultAffiliateTag: "tusshmart-21",
+      currencySymbol: "₹",
+      currencyCode: "INR",
+      contactEmail: "support@tusshmart.com",
+      contactPhone: "+91 98765 43210",
+      socialLinks: {
+        twitter: "https://twitter.com",
+        facebook: "https://facebook.com",
+        instagram: "https://instagram.com",
+        youtube: "https://youtube.com"
+      },
+      disclaimer: "tussh mart is a participant in the Amazon Services LLC Associates Program and Amazon Associates India, an affiliate advertising program designed to provide a means for sites to earn advertising fees by advertising and linking to Amazon.in / Amazon.com. As an Amazon Associate, we earn from qualifying purchases at no additional cost to you.",
+      affiliateNotice: "Prices and availability are accurate as of the date/time indicated and are subject to change. Any price and availability information displayed on Amazon at the time of purchase will apply to the purchase of this product."
+    };
+
+    // --- Centralized Categories ---
+    const initialCategories = [
+      { id: "electronics", name: "Electronics", slug: "electronics", description: "Headphones, wireless earbuds, audio systems and home entertainment.", image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80", subCategories: ["Headphones", "Earbuds", "Speakers", "Smart TVs"] },
+      { id: "mobile-accessories", name: "Mobile Accessories", slug: "mobile-accessories", description: "Fast chargers, power banks, MagSafe mounts, protective cases.", image: "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&auto=format&fit=crop&q=80", subCategories: ["Power Banks", "Wireless Chargers", "Phone Mounts", "Cases"] },
+      { id: "computers-accessories", name: "Computers & Accessories", slug: "computers-accessories", description: "Mechanical keyboards, ergonomic mice, 4K monitors, USB hubs.", image: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=800&auto=format&fit=crop&q=80", subCategories: ["Keyboards", "Mice", "Monitors", "USB Docks"] },
+      { id: "gadgets", name: "Smart Gadgets", slug: "gadgets", description: "Smart home assistants, smart plugs, LED ambiance bars, and robotic vacuums.", image: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&auto=format&fit=crop&q=80", subCategories: ["Smart Lights", "Smart Plugs", "Robot Vacuums", "Sensors"] },
+      { id: "home-kitchen", name: "Home & Kitchen", slug: "home-kitchen", description: "Air fryers, espresso machines, blenders, kitchen organizers.", image: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=800&auto=format&fit=crop&q=80", subCategories: ["Coffee Makers", "Air Fryers", "Cookware", "Blenders"] },
+      { id: "fitness", name: "Fitness & Outdoor", slug: "fitness", description: "Smart fitness trackers, yoga mats, adjustable dumbbells, massage guns.", image: "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=800&auto=format&fit=crop&q=80", subCategories: ["Smartwatches", "Massage Guns", "Gym Equipment", "Yoga Mats"] },
+      { id: "fashion", name: "Fashion & Lifestyle", slug: "fashion", description: "Minimalist watches, polarized sunglasses, premium leather wallets.", image: "https://images.unsplash.com/photo-1445205170230-053b83016050?w=800&auto=format&fit=crop&q=80", subCategories: ["Watches", "Sunglasses", "Backpacks", "Wallets"] },
+      { id: "beauty", name: "Beauty & Grooming", slug: "beauty", description: "Electric hair stylers, skincare gadgets, electric shavers.", image: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=800&auto=format&fit=crop&q=80", subCategories: ["Hair Dryers", "Shavers & Trimmers", "Skincare Tools"] }
+    ];
+
+    // --- Centralized Products Database ---
+    const initialProducts = [
+      {
+        id: "tm-prod-001",
+        name: "Sony WH-1000XM5 Wireless Industry Leading Noise Canceling Headphones",
+        shortDescription: "Premium wireless noise canceling over-ear headphones with 30hr battery and crystal clear calls.",
+        fullDescription: "The Sony WH-1000XM5 headphones rewrite the rules for distraction-free listening. Two processors control 8 microphones for unprecedented noise cancellation and exceptional call quality. With a newly developed driver, DSEE Extreme support, and up to 30 hours of battery life with quick charging, experience audio perfection crafted for work and travel.",
+        keyFeatures: [
+          "Industry-leading active noise cancellation with Auto NC Optimizer",
+          "Magnificent sound engineered with the new Integrated Processor V1",
+          "Crystal clear hands-free calling with 4 beamforming microphones",
+          "Up to 30-hour battery life with 3-minute quick charge for 3 hours playback",
+          "Ultra-comfortable, lightweight design with soft fit synthetic leather"
+        ],
+        image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80",
+        gallery: [
+          "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80",
+          "https://images.unsplash.com/photo-1484704849700-f032a568e944?w=800&auto=format&fit=crop&q=80",
+          "https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=800&auto=format&fit=crop&q=80"
+        ],
+        price: 26990,
+        mrp: 34990,
+        discount: 23,
+        category: "Electronics",
+        subCategory: "Headphones",
+        rating: 4.8,
+        reviews: 4280,
+        badge: "Best Seller",
+        amazonUrl: "https://www.amazon.in/dp/B09XS7JWHH",
+        affiliateUrl: "https://www.amazon.in/dp/B09XS7JWHH?tag=tusshmart-21",
+        featured: true,
+        trending: true,
+        deal: true,
+        availability: "In Stock",
+        brand: "Sony",
+        asin: "B09XS7JWHH",
+        specifications: {
+          "Type": "Over-Ear Wireless",
+          "Connectivity": "Bluetooth 5.2, 3.5mm Aux",
+          "Battery Life": "30 Hours ANC On",
+          "Weight": "250 grams"
+        }
+      },
+      {
+        id: "tm-prod-002",
+        name: "Apple AirPods Pro (2nd Generation) with MagSafe USB-C Case",
+        shortDescription: "Next-level Active Noise Cancellation, Adaptive Audio, and personalized Spatial Audio.",
+        fullDescription: "AirPods Pro (2nd generation) with MagSafe Charging Case (USB‑C) deliver up to 2x more Active Noise Cancellation than the previous generation, with Transparency mode that lets you comfortably hear and interact with the world around you.",
+        keyFeatures: [
+          "Apple-designed H2 chip pushes advanced audio performance higher",
+          "Up to 2x more Active Noise Cancelling compared to previous gen",
+          "Adaptive Audio dynamically blends Transparency and Noise Cancellation",
+          "Dust, sweat, and water resistant (IP54) for earphones and case"
+        ],
+        image: "https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?w=800&auto=format&fit=crop&q=80",
+        gallery: [
+          "https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?w=800&auto=format&fit=crop&q=80",
+          "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=800&auto=format&fit=crop&q=80"
+        ],
+        price: 20999,
+        mrp: 24900,
+        discount: 16,
+        category: "Electronics",
+        subCategory: "Earbuds",
+        rating: 4.9,
+        reviews: 8950,
+        badge: "Top Rated",
+        amazonUrl: "https://www.amazon.in/dp/B0CHWRXH8B",
+        affiliateUrl: "https://www.amazon.in/dp/B0CHWRXH8B?tag=tusshmart-21",
+        featured: true,
+        trending: true,
+        deal: false,
+        availability: "In Stock",
+        brand: "Apple",
+        asin: "B0CHWRXH8B",
+        specifications: {
+          "Chip": "Apple H2 Headphone Chip",
+          "Charging": "MagSafe, Apple Watch, Qi, USB-C",
+          "Battery": "Up to 6 hours (30 hours with case)"
+        }
+      },
+      {
+        id: "tm-prod-003",
+        name: "Logitech MX Master 3S Advanced Wireless Performance Mouse",
+        shortDescription: "Quiet clicks, 8K DPI any-surface tracking, MagSpeed scrolling, and ergonomic design.",
+        fullDescription: "Logitech MX Master 3S is an iconic mouse remastered for ultimate tactility, performance, and flow. Quiet Click switches deliver a satisfying feel with 90% less click noise. Equipped with an 8,000 DPI optical sensor for precision on glass.",
+        keyFeatures: [
+          "Any-surface tracking with 8K DPI glass sensor",
+          "Quiet Clicks deliver satisfying soft tactile feel with 90% less noise",
+          "MagSpeed electromagnetic scrolling is 90% faster and 87% more precise",
+          "Ergonomic silhouette crafted for palm comfort and thumb support"
+        ],
+        image: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=800&auto=format&fit=crop&q=80",
+        gallery: [
+          "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=800&auto=format&fit=crop&q=80"
+        ],
+        price: 8995,
+        mrp: 10995,
+        discount: 18,
+        category: "Computers & Accessories",
+        subCategory: "Mice",
+        rating: 4.7,
+        reviews: 3410,
+        badge: "Best Seller",
+        amazonUrl: "https://www.amazon.in/dp/B0B11GBL5K",
+        affiliateUrl: "https://www.amazon.in/dp/B0B11GBL5K?tag=tusshmart-21",
+        featured: true,
+        trending: true,
+        deal: true,
+        availability: "In Stock",
+        brand: "Logitech",
+        asin: "B0B11GBL5K",
+        specifications: {
+          "Sensor": "8000 DPI Darkfield",
+          "Battery": "Rechargeable up to 70 days",
+          "Buttons": "7 customizable buttons"
+        }
+      },
+      {
+        id: "tm-prod-004",
+        name: "Keychron K2 Pro Wireless Custom Mechanical Keyboard (QMK/VIA)",
+        shortDescription: "Hot-swappable RGB backlit wireless mechanical keyboard with Mac & Windows layout.",
+        fullDescription: "The Keychron K2 Pro is a QMK/VIA wireless mechanical keyboard with double-shot PBT keycaps and hot-swappable mechanical switches.",
+        keyFeatures: [
+          "QMK/VIA fully programmable keymapping & macros",
+          "Seamless wireless Bluetooth 5.1 & Type-C wired modes",
+          "Hot-swappable sockets support both 3-pin and 5-pin MX switches"
+        ],
+        image: "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=800&auto=format&fit=crop&q=80",
+        gallery: [
+          "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=800&auto=format&fit=crop&q=80"
+        ],
+        price: 9499,
+        mrp: 12999,
+        discount: 27,
+        category: "Computers & Accessories",
+        subCategory: "Keyboards",
+        rating: 4.8,
+        reviews: 1540,
+        badge: "Trending",
+        amazonUrl: "https://www.amazon.in/dp/B0BWJ3XQ2W",
+        affiliateUrl: "https://www.amazon.in/dp/B0BWJ3XQ2W?tag=tusshmart-21",
+        featured: true,
+        trending: true,
+        deal: false,
+        availability: "In Stock",
+        brand: "Keychron"
+      },
+      {
+        id: "tm-prod-005",
+        name: "Anker 737 Power Bank (PowerCore 24K) 140W Fast Charger with Smart Display",
+        shortDescription: "Ultra-powerful 24,000mAh 3-port portable charger with 140W USB-C output and OLED screen.",
+        fullDescription: "Equipped with the latest Power Delivery 3.1 and bi-directional technology to quickly recharge laptops, tablets, and phones.",
+        keyFeatures: [
+          "Ultra-powerful 140W two-way fast charging speed via USB-C PD 3.1",
+          "Smart digital display shows power output and recharge status live",
+          "Massive 24,000mAh capacity charges iPhone up to 5 times"
+        ],
+        image: "https://images.unsplash.com/photo-1609592426868-6c84b1eb4c6c?w=800&auto=format&fit=crop&q=80",
+        gallery: [
+          "https://images.unsplash.com/photo-1609592426868-6c84b1eb4c6c?w=800&auto=format&fit=crop&q=80"
+        ],
+        price: 11999,
+        mrp: 16999,
+        discount: 29,
+        category: "Mobile Accessories",
+        subCategory: "Power Banks",
+        rating: 4.8,
+        reviews: 2190,
+        badge: "Hot Deal",
+        amazonUrl: "https://www.amazon.in/dp/B09VPHVT2Z",
+        affiliateUrl: "https://www.amazon.in/dp/B09VPHVT2Z?tag=tusshmart-21",
+        featured: false,
+        trending: true,
+        deal: true,
+        availability: "In Stock",
+        brand: "Anker"
+      },
+      {
+        id: "tm-prod-006",
+        name: "Ninja Air Fryer Pro 4-in-1 with 5-Quart Capacity & Crisper Plate",
+        shortDescription: "Air Fry, Roast, Reheat, and Dehydrate with up to 75% less fat than traditional frying.",
+        fullDescription: "Meet the Ninja Air Fryer Pro, a fast and easy way to cook your favorite foods with rapid cyclonic heat.",
+        keyFeatures: [
+          "4 versatile cooking programs: Air Fry, Roast, Reheat, and Dehydrate",
+          "5-quart nonstick ceramic-coated basket fits up to 4 lbs of food",
+          "Dishwasher safe basket and crisper plate"
+        ],
+        image: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=800&auto=format&fit=crop&q=80",
+        gallery: [
+          "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=800&auto=format&fit=crop&q=80"
+        ],
+        price: 8490,
+        mrp: 12999,
+        discount: 35,
+        category: "Home & Kitchen",
+        subCategory: "Air Fryers",
+        rating: 4.8,
+        reviews: 6720,
+        badge: "Deal of the Day",
+        amazonUrl: "https://www.amazon.in/dp/B07FDJMC9Q",
+        affiliateUrl: "https://www.amazon.in/dp/B07FDJMC9Q?tag=tusshmart-21",
+        featured: true,
+        trending: true,
+        deal: true,
+        availability: "In Stock",
+        brand: "Ninja"
+      },
+      {
+        id: "tm-prod-007",
+        name: "Garmin Forerunner 265 Running GPS Smartwatch with AMOLED Display",
+        shortDescription: "Brilliant AMOLED touchscreen GPS running watch with training readiness and wrist-based heart rate.",
+        fullDescription: "Train brilliantly with the Garmin Forerunner 265 GPS running smartwatch with colorful AMOLED screen and 13-day battery.",
+        keyFeatures: [
+          "Bright 1.3” AMOLED touchscreen display",
+          "Up to 13 days of battery life in smartwatch mode",
+          "Morning report with HRV status and sleep score"
+        ],
+        image: "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?w=800&auto=format&fit=crop&q=80",
+        gallery: [
+          "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?w=800&auto=format&fit=crop&q=80"
+        ],
+        price: 43990,
+        mrp: 50490,
+        discount: 13,
+        category: "Fitness & Outdoor",
+        subCategory: "Smartwatches",
+        rating: 4.9,
+        reviews: 980,
+        badge: "Top Rated",
+        amazonUrl: "https://www.amazon.in/dp/B0BSLN9TRJ",
+        affiliateUrl: "https://www.amazon.in/dp/B0BSLN9TRJ?tag=tusshmart-21",
+        featured: true,
+        trending: false,
+        deal: false,
+        availability: "In Stock",
+        brand: "Garmin"
+      },
+      {
+        id: "tm-prod-008",
+        name: "Fossil Townsman Automatic Skeleton Stainless Steel Watch",
+        shortDescription: "Intricate mechanical skeleton dial watch with self-winding automatic movement and leather strap.",
+        fullDescription: "The skeleton see-through dial reveals the intricate inner workings of the mechanical automatic engine without needing battery changes.",
+        keyFeatures: [
+          "Self-winding automatic movement powered by natural wrist motions",
+          "Intricate exposed skeleton dial with amber accents",
+          "Genuine supple brown leather strap"
+        ],
+        image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80",
+        gallery: [
+          "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80"
+        ],
+        price: 13495,
+        mrp: 19995,
+        discount: 33,
+        category: "Fashion & Lifestyle",
+        subCategory: "Watches",
+        rating: 4.6,
+        reviews: 2410,
+        badge: "Deal of the Day",
+        amazonUrl: "https://www.amazon.in/dp/B01B7T4X4W",
+        affiliateUrl: "https://www.amazon.in/dp/B01B7T4X4W?tag=tusshmart-21",
+        featured: true,
+        trending: false,
+        deal: true,
+        availability: "In Stock",
+        brand: "Fossil"
+      }
+    ];
+
+    // --- Helper Formatters ---
+    function formatPrice(amount, currency = '₹') {
+      if (isNaN(amount) || amount === null || amount === undefined) return `${currency}0`;
+      return `${currency}${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(amount)}`;
+    }
+
+    function calculateDiscount(price, mrp) {
+      if (!mrp || mrp <= price) return 0;
+      return Math.round(((mrp - price) / mrp) * 100);
+    }
+
+    function buildAffiliateUrl(rawUrl, tag) {
+      if (!rawUrl) return '#';
+      if (!tag) return rawUrl;
+      try {
+        const url = new URL(rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`);
+        url.searchParams.set('tag', tag);
+        return url.toString();
+      } catch {
+        return rawUrl.includes('?') ? `${rawUrl}&tag=${tag}` : `${rawUrl}?tag=${tag}`;
+      }
+    }
+
+    // --- Star Rating Component ---
+    function StarRating({ rating, reviews, showReviews = true }) {
+      const fullStars = Math.floor(rating);
+      return (
+        <div className="inline-flex items-center gap-1 text-xs">
+          <div className="flex text-amber-400">
+            {Array.from({ length: fullStars }).map((_, i) => (
+              <span key={i}>★</span>
+            ))}
+            {rating % 1 >= 0.4 && <span>★</span>}
+          </div>
+          <span className="font-bold text-slate-700 ml-0.5">{rating.toFixed(1)}</span>
+          {showReviews && reviews && (
+            <span className="text-slate-400 font-normal">({reviews.toLocaleString()})</span>
+          )}
+        </div>
+      );
+    }
+
+    // --- Amazon Buy Button ---
+    function AmazonButton({ affiliateUrl, fullWidth = false, size = "md", label = "Buy on Amazon" }) {
+      const sizeClasses = size === "lg" ? "py-3 px-6 text-base" : "py-2.5 px-4 text-xs sm:text-sm";
+      return (
+        <a
+          href={affiliateUrl || "#"}
+          target="_blank"
+          rel="nofollow sponsored noopener noreferrer"
+          onClick={(e) => {
+            if (!affiliateUrl || affiliateUrl === "#") {
+              e.preventDefault();
+              alert("Configure your affiliate link in the Admin dashboard.");
+            }
+          }}
+          className={`inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 shadow-md transition-all hover:scale-[1.02] ${sizeClasses} ${fullWidth ? 'w-full' : ''}`}
+        >
+          <span>🛒</span>
+          <span>{label}</span>
+          <span>↗</span>
+        </a>
+      );
+    }
+
+    // --- Main Single Page Application ---
+    function App() {
+      // Products and Categories with LocalStorage persistence
+      const [products, setProducts] = useState(() => {
+        const saved = localStorage.getItem('tussh_mart_products');
+        return saved ? JSON.parse(saved) : initialProducts;
+      });
+
+      const [affiliateTag, setAffiliateTag] = useState(() => {
+        return localStorage.getItem('tussh_mart_affiliate_tag') || siteConfig.defaultAffiliateTag;
+      });
+
+      const [wishlist, setWishlist] = useState(() => {
+        const saved = localStorage.getItem('tussh_mart_wishlist');
+        return saved ? JSON.parse(saved) : [];
+      });
+
+      const [currentPage, setCurrentPage] = useState('home');
+      const [routeParams, setRouteParams] = useState({});
+      const [searchQuery, setSearchQuery] = useState('');
+      const [selectedCategory, setSelectedCategory] = useState('all');
+      const [sortBy, setSortBy] = useState('featured');
+      const [viewMode, setViewMode] = useState('grid');
+      const [searchModalOpen, setSearchModalOpen] = useState(false);
+      const [quickViewProduct, setQuickViewProduct] = useState(null);
+      const [toast, setToast] = useState(null);
+
+      // Admin states
+      const [editProduct, setEditProduct] = useState(null);
+      const [isAddingProduct, setIsAddingProduct] = useState(false);
+
+      // Persist products
+      useEffect(() => {
+        localStorage.setItem('tussh_mart_products', JSON.stringify(products));
+      }, [products]);
+
+      // Persist tag
+      useEffect(() => {
+        localStorage.setItem('tussh_mart_affiliate_tag', affiliateTag);
+      }, [affiliateTag]);
+
+      // Persist wishlist
+      useEffect(() => {
+        localStorage.setItem('tussh_mart_wishlist', JSON.stringify(wishlist));
+      }, [wishlist]);
+
+      const showToast = (message, type = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3500);
+      };
+
+      const toggleWishlist = (prodId) => {
+        setWishlist(prev => {
+          const exists = prev.includes(prodId);
+          showToast(exists ? 'Removed from wishlist' : 'Added to wishlist!', exists ? 'info' : 'success');
+          return exists ? prev.filter(id => id !== prodId) : [...prev, prodId];
+        });
+      };
+
+      const navigateTo = (page, params = {}) => {
+        setCurrentPage(page);
+        setRouteParams(params);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      // Filtered products list
+      const filteredProducts = useMemo(() => {
+        let list = [...products];
+
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase().trim();
+          list = list.filter(p => p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || (p.brand && p.brand.toLowerCase().includes(q)));
+        }
+
+        if (selectedCategory !== 'all') {
+          list = list.filter(p => p.category.toLowerCase() === selectedCategory.toLowerCase());
+        }
+
+        if (sortBy === 'price-asc') list.sort((a, b) => a.price - b.price);
+        if (sortBy === 'price-desc') list.sort((a, b) => b.price - a.price);
+        if (sortBy === 'discount-desc') list.sort((a, b) => b.discount - a.discount);
+        if (sortBy === 'rating-desc') list.sort((a, b) => b.rating - a.rating);
+
+        return list;
+      }, [products, searchQuery, selectedCategory, sortBy]);
+
+      const deals = products.filter(p => p.deal || p.discount >= 20);
+      const featured = products.filter(p => p.featured);
+      const trending = products.filter(p => p.trending);
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          {/* Top Notice Bar */}
+          <div className="bg-slate-900 text-slate-300 text-xs py-2 px-4 border-b border-slate-800 flex items-center justify-between">
+            <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
+              <p className="flex items-center gap-2">
+                <span className="text-emerald-400 font-bold bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800">Verified Deals</span>
+                <span><strong>Affiliate Disclosure:</strong> As an Amazon Associate, {siteConfig.siteName} earns from qualifying purchases.</span>
+              </p>
+              <button onClick={() => navigateTo('affiliate-disclosure')} className="text-emerald-400 underline font-semibold ml-2">Learn More</button>
+            </div>
+          </div>
+
+          {/* Header */}
+          <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
+            <div className="max-w-7xl mx-auto px-4 h-16 sm:h-20 flex items-center justify-between gap-4">
+              
+              {/* Logo */}
+              <button onClick={() => navigateTo('home')} className="flex items-center gap-2 text-left">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center text-white text-xl font-bold shadow-md">
+                  🛍️
+                </div>
+                <div>
+                  <span className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+                    tussh <span className="text-emerald-600">mart</span>
+                  </span>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest -mt-1 hidden sm:block">Amazon Affiliate Hub</p>
+                </div>
+              </button>
+
+              {/* Search Bar */}
+              <div className="flex-1 max-w-md hidden md:block">
+                <button
+                  onClick={() => setSearchModalOpen(true)}
+                  className="w-full flex items-center justify-between px-4 py-2.5 rounded-full bg-slate-100 border border-slate-200 text-slate-400 hover:text-slate-600 hover:border-slate-300 text-sm"
+                >
+                  <span className="flex items-center gap-2">🔍 Search Sony, AirPods, Air Fryer...</span>
+                  <span className="text-xs bg-white px-2 py-0.5 rounded border font-mono">⌘K</span>
+                </button>
+              </div>
+
+              {/* Navigation Links */}
+              <nav className="flex items-center gap-1 sm:gap-2">
+                <button onClick={() => navigateTo('home')} className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold ${currentPage === 'home' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-slate-50'}`}>
+                  Home
+                </button>
+                <button onClick={() => navigateTo('products')} className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold ${currentPage === 'products' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-slate-50'}`}>
+                  All Products
+                </button>
+                <button onClick={() => navigateTo('deals')} className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold ${currentPage === 'deals' ? 'bg-rose-50 text-rose-700' : 'text-rose-600 hover:bg-rose-50'}`}>
+                  🔥 Deals ({deals.length})
+                </button>
+                <button onClick={() => navigateTo('wishlist')} className="relative p-2.5 rounded-xl text-slate-700 hover:text-rose-600 hover:bg-slate-50">
+                  <span>❤️</span>
+                  {wishlist.length > 0 && (
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                      {wishlist.length}
+                    </span>
+                  )}
+                </button>
+                <button onClick={() => navigateTo('admin')} className="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-bold flex items-center gap-1 shadow-sm">
+                  <span>⚙️</span>
+                  <span>Admin</span>
+                </button>
+              </nav>
+
+            </div>
+          </header>
+
+          {/* Main Content Router */}
+          <main className="flex-1">
+            
+            {/* 1. HOME PAGE */}
+            {currentPage === 'home' && (
+              <div>
+                {/* Hero Section */}
+                <section className="relative bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-white py-12 sm:py-20 px-4">
+                  <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                    <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
+                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
+                        ✨ Smart Shopping & Curated Amazon Deals
+                      </div>
+                      <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
+                        Discover Handpicked <span className="text-emerald-400">Amazon Deals</span> & Top Tech
+                      </h1>
+                      <p className="text-slate-300 text-base sm:text-lg max-w-xl mx-auto lg:mx-0">
+                        We curate top-rated Amazon products, price drops, and verified buyer reviews. Save time and money with genuine affiliate recommendations.
+                      </p>
+                      <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
+                        <button onClick={() => navigateTo('deals')} className="px-6 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-600/30">
+                          🔥 Explore Today's Deals
+                        </button>
+                        <button onClick={() => navigateTo('products')} className="px-6 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm border border-slate-700">
+                          Explore All Products
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Spotlight Product */}
+                    {products[0] && (
+                      <div className="lg:col-span-5 bg-slate-800/90 rounded-3xl p-6 border border-slate-700 shadow-2xl">
+                        <div className="flex items-center justify-between pb-3 border-b border-slate-700 text-xs">
+                          <span className="bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded-full font-bold">🔥 Spotlight Deal</span>
+                          <span className="text-emerald-400 font-bold">{products[0].discount}% OFF</span>
+                        </div>
+                        <div 
+                          onClick={() => navigateTo('product-detail', { id: products[0].id })}
+                          className="aspect-square bg-white rounded-2xl p-6 my-4 flex items-center justify-center cursor-pointer"
+                        >
+                          <img src={products[0].image} alt="" className="max-h-48 object-contain" />
+                        </div>
+                        <h3 onClick={() => navigateTo('product-detail', { id: products[0].id })} className="font-bold text-white text-base truncate cursor-pointer hover:text-emerald-400">
+                          {products[0].name}
+                        </h3>
+                        <div className="flex items-baseline justify-between pt-2">
+                          <div className="flex items-baseline gap-2">
+                            <span className="text-2xl font-black text-white">{formatPrice(products[0].price)}</span>
+                            <span className="text-sm text-slate-400 line-through">{formatPrice(products[0].mrp)}</span>
+                          </div>
+                          <span className="text-xs text-emerald-400 font-semibold">In Stock • Prime</span>
+                        </div>
+                        <div className="pt-4">
+                          <AmazonButton affiliateUrl={products[0].affiliateUrl} fullWidth={true} />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                {/* Categories Grid */}
+                <section className="py-12 bg-white border-b border-slate-200 px-4">
+                  <div className="max-w-7xl mx-auto">
+                    <div className="flex items-center justify-between mb-6">
+                      <h2 className="text-2xl font-black text-slate-900">Shop by Department</h2>
+                      <button onClick={() => navigateTo('products')} className="text-emerald-600 font-bold text-sm">View All →</button>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                      {initialCategories.map(cat => (
+                        <div
+                          key={cat.id}
+                          onClick={() => { setSelectedCategory(cat.name); navigateTo('products'); }}
+                          className="group relative rounded-2xl overflow-hidden bg-slate-900 h-36 flex flex-col justify-end p-4 cursor-pointer"
+                        >
+                          <img src={cat.image} alt="" className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform" />
+                          <div className="relative z-10 text-white font-bold text-sm sm:text-base">{cat.name}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+
+                {/* Today's Deals */}
+                <section className="py-12 bg-rose-50/40 border-b border-rose-100 px-4">
+                  <div className="max-w-7xl mx-auto">
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <span className="text-xs font-bold text-rose-600 uppercase">Limited Time Offers</span>
+                        <h2 className="text-2xl sm:text-3xl font-black text-slate-900">Today's Best Amazon Deals</h2>
+                      </div>
+                      <button onClick={() => navigateTo('deals')} className="text-rose-600 font-bold text-sm">See All Deals ({deals.length}) →</button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                      {deals.slice(0, 4).map(prod => (
+                        <ProductCard key={prod.id} product={prod} onSelect={() => navigateTo('product-detail', { id: prod.id })} onWishlist={() => toggleWishlist(prod.id)} isWishlisted={wishlist.includes(prod.id)} />
+                      ))}
+                    </div>
+                  </div>
+                </section>
+
+                {/* Featured Products */}
+                <section className="py-12 bg-slate-50 border-b border-slate-200 px-4">
+                  <div className="max-w-7xl mx-auto">
+                    <div className="flex items-center justify-between mb-6">
+                      <h2 className="text-2xl sm:text-3xl font-black text-slate-900">Editor's Choice Recommendations</h2>
+                      <button onClick={() => navigateTo('products')} className="text-emerald-700 font-bold text-sm">Explore Catalog →</button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                      {featured.slice(0, 8).map(prod => (
+                        <ProductCard key={prod.id} product={prod} onSelect={() => navigateTo('product-detail', { id: prod.id })} onWishlist={() => toggleWishlist(prod.id)} isWishlisted={wishlist.includes(prod.id)} />
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {/* 2. ALL PRODUCTS PAGE */}
+            {currentPage === 'products' && (
+              <div className="py-8 px-4 max-w-7xl mx-auto">
+                <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+                  <div>
+                    <h1 className="text-2xl sm:text-3xl font-black text-slate-900">Explore All Amazon Products</h1>
+                    <p className="text-xs sm:text-sm text-slate-500">Showing {filteredProducts.length} curated products</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <select
+                      value={selectedCategory}
+                      onChange={(e) => setSelectedCategory(e.target.value)}
+                      className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold"
+                    >
+                      <option value="all">All Departments</option>
+                      {initialCategories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+                    </select>
+
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                      className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold"
+                    >
+                      <option value="featured">Featured</option>
+                      <option value="discount-desc">Highest Discount</option>
+                      <option value="price-asc">Price: Low to High</option>
+                      <option value="price-desc">Price: High to Low</option>
+                      <option value="rating-desc">Highest Rated</option>
+                    </select>
+                  </div>
+                </div>
+
+                {filteredProducts.length === 0 ? (
+                  <div className="text-center py-16 bg-white rounded-3xl border border-slate-200 p-8">
+                    <p className="text-slate-500 font-bold">No products match your filter.</p>
+                    <button onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }} className="mt-3 px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold">Reset Filters</button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    {filteredProducts.map(prod => (
+                      <ProductCard key={prod.id} product={prod} onSelect={() => navigateTo('product-detail', { id: prod.id })} onWishlist={() => toggleWishlist(prod.id)} isWishlisted={wishlist.includes(prod.id)} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 3. PRODUCT DETAILS PAGE */}
+            {currentPage === 'product-detail' && (
+              <div className="py-8 px-4 max-w-7xl mx-auto">
+                {(() => {
+                  const currentProd = products.find(p => String(p.id) === String(routeParams.id)) || products[0];
+                  if (!currentProd) return <p>Product not found.</p>;
+
+                  return (
+                    <div className="space-y-8">
+                      <button onClick={() => navigateTo('products')} className="text-xs font-bold text-slate-500 hover:text-emerald-600">← Back to Products</button>
+                      
+                      <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-card grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                        {/* Image Gallery */}
+                        <div className="lg:col-span-5 aspect-square bg-slate-50 rounded-2xl p-6 flex items-center justify-center">
+                          <img src={currentProd.image} alt={currentProd.name} className="max-h-80 object-contain mix-blend-multiply" />
+                        </div>
+
+                        {/* Info & Buy */}
+                        <div className="lg:col-span-7 space-y-4">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-md">{currentProd.category}</span>
+                            {currentProd.badge && <span className="text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-md">{currentProd.badge}</span>}
+                          </div>
+
+                          <h1 className="text-2xl sm:text-3xl font-black text-slate-900">{currentProd.name}</h1>
+                          
+                          <StarRating rating={currentProd.rating} reviews={currentProd.reviews} />
+
+                          <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+                            <div className="flex items-baseline gap-3">
+                              <span className="text-3xl font-black text-slate-900">{formatPrice(currentProd.price)}</span>
+                              {currentProd.mrp > currentProd.price && (
+                                <>
+                                  <span className="text-base text-slate-400 line-through">{formatPrice(currentProd.mrp)}</span>
+                                  <span className="text-sm font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
+                                    {currentProd.discount}% OFF (Save {formatPrice(currentProd.mrp - currentProd.price)})
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-400">Inclusive of all taxes. Free Amazon Delivery.</p>
+                          </div>
+
+                          {currentProd.keyFeatures && (
+                            <div className="space-y-2 pt-2">
+                              <h4 className="text-xs font-bold uppercase text-slate-400">Key Highlights</h4>
+                              <ul className="space-y-1 text-xs sm:text-sm text-slate-600">
+                                {currentProd.keyFeatures.map((f, i) => (
+                                  <li key={i} className="flex items-start gap-2">
+                                    <span className="text-emerald-600 font-bold">✓</span>
+                                    <span>{f}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          <div className="pt-4 flex flex-col sm:flex-row gap-3">
+                            <div className="flex-1">
+                              <AmazonButton affiliateUrl={currentProd.affiliateUrl} size="lg" fullWidth={true} label="Buy on Amazon • Best Price" />
+                            </div>
+                            <button
+                              onClick={() => toggleWishlist(currentProd.id)}
+                              className={`p-3.5 rounded-xl border font-bold text-sm ${wishlist.includes(currentProd.id) ? 'bg-rose-500 text-white border-rose-500' : 'bg-slate-50 text-slate-700 border-slate-200'}`}
+                            >
+                              ❤️ {wishlist.includes(currentProd.id) ? 'Saved' : 'Wishlist'}
+                            </button>
+                          </div>
+
+                          <p className="text-xs text-slate-400 pt-2 border-t border-slate-100">
+                            🔒 Clicking will redirect you securely to Amazon to complete your checkout.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+
+            {/* 4. TODAY'S DEALS PAGE */}
+            {currentPage === 'deals' && (
+              <div className="py-8 px-4 max-w-7xl mx-auto">
+                <div className="mb-6">
+                  <span className="text-xs font-bold text-rose-600 uppercase">Discount Hub</span>
+                  <h1 className="text-3xl font-black text-slate-900">Today's Deals & Price Drops</h1>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                  {deals.map(prod => (
+                    <ProductCard key={prod.id} product={prod} onSelect={() => navigateTo('product-detail', { id: prod.id })} onWishlist={() => toggleWishlist(prod.id)} isWishlisted={wishlist.includes(prod.id)} />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 5. WISHLIST PAGE */}
+            {currentPage === 'wishlist' && (
+              <div className="py-8 px-4 max-w-7xl mx-auto">
+                <h1 className="text-3xl font-black text-slate-900 mb-6">Saved Wishlist ({wishlist.length})</h1>
+                {wishlist.length === 0 ? (
+                  <div className="p-12 bg-white rounded-3xl border border-slate-200 text-center max-w-md mx-auto">
+                    <p className="text-slate-500 mb-4">You have no saved deals yet.</p>
+                    <button onClick={() => navigateTo('products')} className="px-5 py-2.5 bg-emerald-600 text-white font-bold rounded-xl text-xs">Explore Deals</button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    {products.filter(p => wishlist.includes(p.id)).map(prod => (
+                      <ProductCard key={prod.id} product={prod} onSelect={() => navigateTo('product-detail', { id: prod.id })} onWishlist={() => toggleWishlist(prod.id)} isWishlisted={true} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 6. ADMIN DASHBOARD */}
+            {currentPage === 'admin' && (
+              <div className="py-8 px-4 max-w-7xl mx-auto space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+                  <div>
+                    <h1 className="text-3xl font-black text-slate-900">Admin Product Manager</h1>
+                    <p className="text-xs sm:text-sm text-slate-500">Easily update products, prices, images, and Amazon affiliate URLs.</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={() => setIsAddingProduct(true)}
+                      className="px-4 py-2.5 bg-emerald-600 text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm"
+                    >
+                      + Add New Product
+                    </button>
+                    <button
+                      onClick={() => {
+                        const newTag = prompt("Enter your Amazon Associate Tracking Tag:", affiliateTag);
+                        if (newTag && newTag.trim()) {
+                          setAffiliateTag(newTag.trim());
+                          setProducts(prev => prev.map(p => ({ ...p, affiliateUrl: buildAffiliateUrl(p.amazonUrl || p.affiliateUrl, newTag.trim()) })));
+                          showToast(`Affiliate tag updated to "${newTag.trim()}" across all products!`);
+                        }
+                      }}
+                      className="px-4 py-2.5 bg-amber-500 text-slate-950 font-bold text-xs sm:text-sm rounded-xl"
+                    >
+                      Tag ({affiliateTag})
+                    </button>
+                  </div>
+                </div>
+
+                {/* Inventory Table */}
+                <div className="bg-white rounded-3xl border border-slate-200 overflow-x-auto shadow-card">
+                  <table className="w-full text-left text-xs sm:text-sm">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold">
+                      <tr>
+                        <th className="p-4">Product</th>
+                        <th className="p-4">Category</th>
+                        <th className="p-4">Price</th>
+                        <th className="p-4">Discount</th>
+                        <th className="p-4">Amazon Link</th>
+                        <th className="p-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {products.map(prod => (
+                        <tr key={prod.id} className="hover:bg-slate-50">
+                          <td className="p-4 flex items-center gap-3">
+                            <img src={prod.image} alt="" className="w-10 h-10 object-contain rounded bg-slate-100 p-1" />
+                            <span className="font-bold text-slate-900 truncate max-w-xs">{prod.name}</span>
+                          </td>
+                          <td className="p-4">{prod.category}</td>
+                          <td className="p-4 font-bold">{formatPrice(prod.price)}</td>
+                          <td className="p-4 font-bold text-emerald-600">{prod.discount}%</td>
+                          <td className="p-4">
+                            <a href={prod.affiliateUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-600 underline">Test Link ↗</a>
+                          </td>
+                          <td className="p-4 text-right space-x-2">
+                            <button
+                              onClick={() => {
+                                const newPrice = prompt("Enter new price (INR):", prod.price);
+                                if (newPrice && !isNaN(Number(newPrice))) {
+                                  const pNum = Number(newPrice);
+                                  const disc = calculateDiscount(pNum, prod.mrp);
+                                  setProducts(prev => prev.map(p => p.id === prod.id ? { ...p, price: pNum, discount: disc } : p));
+                                  showToast("Price updated!");
+                                }
+                              }}
+                              className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-bold"
+                            >
+                              Edit Price
+                            </button>
+                            <button
+                              onClick={() => {
+                                if (confirm(`Delete "${prod.name}"?`)) {
+                                  setProducts(prev => prev.filter(p => p.id !== prod.id));
+                                  showToast("Product deleted!");
+                                }
+                              }}
+                              className="px-2.5 py-1 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-xs font-bold"
+                            >
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Add Product Modal Form */}
+                {isAddingProduct && (
+                  <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-4 max-h-[90vh] overflow-y-auto">
+                      <h3 className="text-xl font-bold text-slate-900">Add New Amazon Product</h3>
+                      <form onSubmit={(e) => {
+                        e.preventDefault();
+                        const form = e.target;
+                        const newName = form.name.value;
+                        const newPrice = Number(form.price.value);
+                        const newMrp = Number(form.mrp.value);
+                        const newCat = form.category.value;
+                        const newImg = form.image.value;
+                        const newUrl = form.amazonUrl.value;
+                        const newProd = {
+                          id: `tm-${Date.now()}`,
+                          name: newName,
+                          shortDescription: newName,
+                          fullDescription: newName,
+                          price: newPrice,
+                          mrp: newMrp,
+                          discount: calculateDiscount(newPrice, newMrp),
+                          category: newCat,
+                          image: newImg,
+                          amazonUrl: newUrl,
+                          affiliateUrl: buildAffiliateUrl(newUrl, affiliateTag),
+                          rating: 4.7,
+                          reviews: 120,
+                          badge: "Best Seller",
+                          featured: true,
+                          deal: true,
+                          availability: "In Stock"
+                        };
+                        setProducts(prev => [newProd, ...prev]);
+                        setIsAddingProduct(false);
+                        showToast("Product added to store!");
+                      }} className="space-y-3 text-xs">
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">Product Title</label>
+                          <input name="name" required className="w-full p-2.5 border border-slate-200 rounded-xl" placeholder="Sony Headphones" />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="font-bold text-slate-700 block mb-1">Price (₹)</label>
+                            <input name="price" type="number" required className="w-full p-2.5 border border-slate-200 rounded-xl" defaultValue="1999" />
+                          </div>
+                          <div>
+                            <label className="font-bold text-slate-700 block mb-1">MRP (₹)</label>
+                            <input name="mrp" type="number" required className="w-full p-2.5 border border-slate-200 rounded-xl" defaultValue="2999" />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">Category</label>
+                          <select name="category" className="w-full p-2.5 border border-slate-200 rounded-xl">
+                            {initialCategories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">Image URL</label>
+                          <input name="image" required className="w-full p-2.5 border border-slate-200 rounded-xl" defaultValue="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800" />
+                        </div>
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">Amazon Product URL</label>
+                          <input name="amazonUrl" required className="w-full p-2.5 border border-slate-200 rounded-xl" defaultValue="https://www.amazon.in/dp/B09XS7JWHH" />
+                        </div>
+                        <div className="pt-2 flex justify-end gap-2">
+                          <button type="button" onClick={() => setIsAddingProduct(false)} className="px-4 py-2 border rounded-xl font-bold">Cancel</button>
+                          <button type="submit" className="px-5 py-2 bg-emerald-600 text-white font-bold rounded-xl">Add Product</button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 7. AFFILIATE DISCLOSURE PAGE */}
+            {currentPage === 'affiliate-disclosure' && (
+              <div className="py-12 px-4 max-w-3xl mx-auto bg-white rounded-3xl border border-slate-200 p-8 shadow-card my-8 space-y-4 text-sm leading-relaxed">
+                <h1 className="text-2xl sm:text-3xl font-black text-slate-900">Amazon Associates Affiliate Disclosure</h1>
+                <div className="p-4 bg-emerald-50 rounded-2xl text-emerald-900 border border-emerald-200 font-medium">
+                  {siteConfig.disclaimer}
+                </div>
+                <p>When you click on products on {siteConfig.siteName}, we may earn an affiliate commission from Amazon at no extra cost to you.</p>
+                <p className="text-slate-500">{siteConfig.affiliateNotice}</p>
+                <button onClick={() => navigateTo('home')} className="mt-4 px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold">← Back to Store</button>
+              </div>
+            )}
+
+          </main>
+
+          {/* Search Modal */}
+          {searchModalOpen && (
+            <div className="fixed inset-0 z-50 bg-black/60 flex items-start justify-center pt-20 p-4" onClick={() => setSearchModalOpen(false)}>
+              <div className="bg-white rounded-2xl max-w-xl w-full p-4 shadow-2xl space-y-3" onClick={e => e.stopPropagation()}>
+                <div className="flex items-center gap-2 border-b pb-3">
+                  <span>🔍</span>
+                  <input
+                    autoFocus
+                    placeholder="Type to search Amazon products..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full text-base focus:outline-none"
+                  />
+                  <button onClick={() => setSearchModalOpen(false)} className="text-xs bg-slate-100 px-2 py-1 rounded font-bold">ESC</button>
+                </div>
+                <div className="max-h-72 overflow-y-auto space-y-2">
+                  {filteredProducts.slice(0, 6).map(prod => (
+                    <div
+                      key={prod.id}
+                      onClick={() => { navigateTo('product-detail', { id: prod.id }); setSearchModalOpen(false); }}
+                      className="flex items-center justify-between p-2 hover:bg-slate-50 rounded-xl cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3">
+                        <img src={prod.image} alt="" className="w-10 h-10 object-contain" />
+                        <div>
+                          <p className="text-xs font-bold text-slate-900 truncate max-w-xs">{prod.name}</p>
+                          <p className="text-[11px] text-emerald-600 font-bold">{formatPrice(prod.price)}</p>
+                        </div>
+                      </div>
+                      <span className="text-xs text-slate-400">View →</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Toast Notification */}
+          {toast && (
+            <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 animate-bounce">
+              {toast.message}
+            </div>
+          )}
+
+          {/* Footer */}
+          <footer className="bg-slate-900 text-slate-400 text-xs py-12 px-4 mt-auto border-t border-slate-800">
+            <div className="max-w-7xl mx-auto space-y-8">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="text-center sm:text-left">
+                  <span className="text-lg font-black text-white">tussh <span className="text-emerald-400">mart</span></span>
+                  <p className="text-slate-400 max-w-md mt-1">{siteConfig.description}</p>
+                </div>
+                <div className="flex gap-4 font-bold text-slate-300">
+                  <button onClick={() => navigateTo('home')}>Home</button>
+                  <button onClick={() => navigateTo('products')}>Products</button>
+                  <button onClick={() => navigateTo('deals')}>Deals</button>
+                  <button onClick={() => navigateTo('affiliate-disclosure')}>Disclosure</button>
+                  <button onClick={() => navigateTo('admin')}>Admin</button>
+                </div>
+              </div>
+              <div className="p-4 bg-slate-800/60 rounded-xl border border-slate-700 text-[11px] leading-relaxed">
+                {siteConfig.disclaimer}
+              </div>
+              <p className="text-center text-slate-500">© {new Date().getFullYear()} {siteConfig.siteName}. All rights reserved.</p>
+            </div>
+          </footer>
+
+        </div>
+      );
+    }
+
+    // --- Product Card Subcomponent ---
+    function ProductCard({ product, onSelect, onWishlist, isWishlisted }) {
+      return (
+        <div 
+          onClick={onSelect}
+          className="group bg-white rounded-2xl border border-slate-200/90 p-4 shadow-card hover:shadow-card-hover transition-all duration-300 flex flex-col justify-between cursor-pointer"
+        >
+          <div className="relative aspect-square rounded-xl bg-slate-50 p-4 flex items-center justify-center overflow-hidden mb-3">
+            {product.badge && (
+              <span className="absolute top-2 left-2 text-[10px] font-bold bg-amber-500 text-white px-2 py-0.5 rounded-full z-10">
+                {product.badge}
+              </span>
+            )}
+            <button
+              onClick={(e) => { e.stopPropagation(); onWishlist(); }}
+              className={`absolute top-2 right-2 p-1.5 rounded-full bg-white/90 shadow-sm transition-transform active:scale-90 ${isWishlisted ? 'text-rose-500' : 'text-slate-400 hover:text-rose-500'}`}
+            >
+              ❤️
+            </button>
+            <img src={product.image} alt={product.name} className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform" />
+          </div>
+
+          <div className="space-y-2 flex-1 flex flex-col justify-between">
+            <div>
+              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">{product.category}</span>
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 mt-1.5 group-hover:text-emerald-600 transition-colors">
+                {product.name}
+              </h3>
+              <div className="mt-1">
+                <StarRating rating={product.rating} reviews={product.reviews} />
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-100">
+              <div className="flex items-baseline gap-2 mb-2">
+                <span className="text-base font-extrabold text-slate-900">{formatPrice(product.price)}</span>
+                {product.mrp > product.price && (
+                  <>
+                    <span className="text-xs text-slate-400 line-through">{formatPrice(product.mrp)}</span>
+                    <span className="text-xs font-bold text-emerald-600">-{product.discount}%</span>
+                  </>
+                )}
+              </div>
+              <div onClick={(e) => e.stopPropagation()}>
+                <AmazonButton affiliateUrl={product.affiliateUrl} fullWidth={true} size="sm" />
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Render React App
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
